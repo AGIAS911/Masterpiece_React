@@ -1,0 +1,19 @@
+{
+  "name": "Tawazun Heroes",
+  "short_name": "Tawazun",
+  "description": "Tawazun interactive health world for young heroes",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#EEF2FF",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "/hero-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

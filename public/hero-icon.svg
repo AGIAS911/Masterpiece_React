@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="heroBg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#heroBg)" />
+  <g transform="translate(64, 64) scale(8)">
+    <polygon points="16,12 32,12 40,24 32,36 16,36 8,24" fill="#FFFFFF" fill-opacity="0.12" />
+    <path d="M23.5 12H16L8 24L16 36H32L40 24L37.2 19.8" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M16 12V5.5" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" />
+    <path d="M32 36V42.5" stroke="#A5F3FC" stroke-width="3.6" stroke-linecap="round" />
+    <circle cx="32.5" cy="12" r="3.8" stroke="#FDE047" stroke-width="3.2" />
+  </g>
+</svg>
