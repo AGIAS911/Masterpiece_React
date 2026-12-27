@@ -1,12 +1,10 @@
 import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import HouseScene from './scenes/HouseScene';
-import CatcherScene from './scenes/CatcherScene';
 import { HOUSE_H, HOUSE_W } from './constants';
 import { gameEvents } from './eventBus';
 
 export default function PhaserGameCanvas({
-  mode = 'house',
   spriteUrl,
   heroName,
   inputLocked = false,
@@ -19,13 +17,12 @@ export default function PhaserGameCanvas({
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const isHouse = mode === 'house';
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: containerRef.current,
-      width: isHouse ? HOUSE_W : 640,
-      height: isHouse ? HOUSE_H : 380,
-      backgroundColor: isHouse ? '#1e140e' : '#e0f2fe',
+      width: HOUSE_W,
+      height: HOUSE_H,
+      backgroundColor: '#1e140e',
       scale: {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -37,10 +34,10 @@ export default function PhaserGameCanvas({
           debug: false,
         },
       },
-      scene: isHouse ? [HouseScene] : [CatcherScene],
+      scene: [HouseScene],
     });
 
-    game.scene.start(isHouse ? 'HouseScene' : 'CatcherScene', {
+    game.scene.start('HouseScene', {
       spriteUrl,
       heroName,
       inputLocked,
@@ -54,37 +51,31 @@ export default function PhaserGameCanvas({
       game.destroy(true);
       gameRef.current = null;
     };
-  }, [mode]);
+  }, []);
 
   useEffect(() => {
-    if (mode === 'house' && spriteUrl) {
+    if (spriteUrl) {
       gameEvents.emit('react:update-sprite', spriteUrl);
     }
-  }, [mode, spriteUrl]);
+  }, [spriteUrl]);
 
   useEffect(() => {
-    if (mode === 'house') {
-      gameEvents.emit('react:set-lock', inputLocked);
-    }
-  }, [mode, inputLocked]);
+    gameEvents.emit('react:set-lock', inputLocked);
+  }, [inputLocked]);
 
   useEffect(() => {
-    if (mode === 'house') {
-      gameEvents.emit('react:highlight-room', highlightedRoom);
-    }
-  }, [mode, highlightedRoom]);
+    gameEvents.emit('react:highlight-room', highlightedRoom);
+  }, [highlightedRoom]);
 
   useEffect(() => {
-    if (mode === 'house') {
-      gameEvents.emit('react:update-gifts', giftsCount);
-    }
-  }, [mode, giftsCount]);
+    gameEvents.emit('react:update-gifts', giftsCount);
+  }, [giftsCount]);
 
   return (
     <div
       ref={containerRef}
-      className="w-full overflow-hidden rounded-3xl border-4 border-white shadow-2xl"
-      style={{ aspectRatio: mode === 'house' ? '800 / 540' : '640 / 380' }}
+      className="w-full overflow-hidden rounded-[2rem] border-4 border-white/90 bg-slate-950 shadow-[0_20px_50px_rgba(30,27,75,0.28)] ring-1 ring-indigo-200"
+      style={{ aspectRatio: '800 / 540' }}
     />
   );
 }

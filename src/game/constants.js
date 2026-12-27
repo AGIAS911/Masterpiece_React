@@ -77,15 +77,16 @@ export const TUTORIAL_STEPS = [
   { highlightRoom: null, text: 'Welcome hero to Tawazun House! I am Labib, your guide on this healthy adventure.' },
   { highlightRoom: 'kitchen', text: 'This is the Smart Kitchen 🍳! Snap or type your meal so AI can analyze it and reward you with XP.' },
   { highlightRoom: 'clinic', text: 'Here is the Health Corner 🩸! Log your blood sugar, insulin, or weight to stay on track with your doctor.' },
-  { highlightRoom: 'playroom', text: 'Over here is the Game Room 🎮! Play arcade games with your custom hero or launch the AR camera workout!' },
+  { highlightRoom: 'playroom', text: 'Over here is the AR Workout Arena 📸! Move your body in front of the camera to catch healthy foods and earn XP!' },
   { highlightRoom: 'bedroom', text: 'And finally, the Hero Bedroom 🪞! Stand by the magic mirror anytime to redesign your fantasy outfit with AI.' },
   { highlightRoom: null, text: 'Move using Arrow keys, WASD, or tap anywhere in the house and step into the glowing circles. Let us go! 🚀' },
+  { highlightRoom: null, text: 'Just tap any glowing room in your Hero Base to log, customize, or jump into the AR Workout. Let us go! 🚀' },
 ];
 
 export const STATIONS = [
   { id: 'kitchen', name: 'Smart Kitchen', label: 'AI Meal Scan', icon: '🍳', x: 195, y: 125, radius: 60, color: 0xf59e0b, hex: '#f59e0b' },
   { id: 'clinic', name: 'Health Corner', label: 'Glucose, Insulin & Weight', icon: '🩸', x: 590, y: 125, radius: 60, color: 0x10b981, hex: '#10b981' },
   { id: 'bedroom', name: 'Hero Bedroom', label: 'Magic Mirror (AI)', icon: '🪞', x: 185, y: 365, radius: 60, color: 0xec4899, hex: '#ec4899' },
-  { id: 'playroom', name: 'Game Room', label: 'Arcade + AR Camera', icon: '🎮', x: 655, y: 370, radius: 62, color: 0x6366f1, hex: '#6366f1' },
+  { id: 'playroom', name: 'AR Workout', label: 'Camera Fitness Game', icon: '📸', x: 655, y: 370, radius: 62, color: 0x6366f1, hex: '#6366f1' },
   { id: 'gifts', name: 'Gift Chest', label: 'Doctor Gifts', icon: '🎁', x: 400, y: 205, radius: 52, color: 0xfacc15, hex: '#eab308', optional: true },
 ];
