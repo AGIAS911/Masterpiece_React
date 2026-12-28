@@ -85,7 +85,7 @@ export const TUTORIAL_STEPS = [
 
 export const STATIONS = [
   { id: 'kitchen', name: 'Smart Kitchen', label: 'AI Meal Scan', icon: '🍳', x: 195, y: 125, radius: 60, color: 0xf59e0b, hex: '#f59e0b' },
-  { id: 'clinic', name: 'Health Corner', label: 'Glucose, Insulin & Weight', icon: '🩸', x: 590, y: 125, radius: 60, color: 0x10b981, hex: '#10b981' },
+  { id: 'clinic', name: 'Health Corner', label: 'Glucose & Insulin ', icon: '🩸', x: 590, y: 125, radius: 60, color: 0x10b981, hex: '#10b981' },
   { id: 'bedroom', name: 'Hero Bedroom', label: 'Magic Mirror (AI)', icon: '🪞', x: 185, y: 365, radius: 60, color: 0xec4899, hex: '#ec4899' },
   { id: 'playroom', name: 'AR Workout', label: 'Camera Fitness Game', icon: '📸', x: 655, y: 370, radius: 62, color: 0x6366f1, hex: '#6366f1' },
   { id: 'gifts', name: 'Gift Chest', label: 'Doctor Gifts', icon: '🎁', x: 400, y: 205, radius: 52, color: 0xfacc15, hex: '#eab308', optional: true },

@@ -9,7 +9,7 @@ export const HOUSE_BOUNDS = {
 
 export const STATIONS_3D = [
   { id: 'kitchen', name: 'Smart Kitchen', label: 'AI Meal Scan', icon: '🍳', x: -5.8, z: -5.2, color: 0xf59e0b, hex: '#f59e0b' },
-  { id: 'clinic', name: 'Health Corner', label: 'Glucose, Insulin & Weight', icon: '🩸', x: 6.2, z: -5.2, color: 0x10b981, hex: '#10b981' },
+  { id: 'clinic', name: 'Health Corner', label: 'Glucose & Insulin ', icon: '🩸', x: 6.2, z: -5.2, color: 0x10b981, hex: '#10b981' },
   { id: 'bedroom', name: 'Hero Bedroom', label: 'Magic Mirror (AI)', icon: '🪞', x: -5.8, z: 5.2, color: 0xec4899, hex: '#ec4899' },
   { id: 'playroom', name: 'AR Workout', label: 'Camera Fitness Game', icon: '📸', x: 6.8, z: 5.4, color: 0x38bdf8, hex: '#38bdf8' },
   { id: 'gifts', name: 'Gift Chest', label: 'Doctor Gifts', icon: '🎁', x: 0, z: -2.4, color: 0xfacc15, hex: '#eab308', optional: true },

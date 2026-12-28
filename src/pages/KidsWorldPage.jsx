@@ -530,7 +530,7 @@ export default function KidsWorldPage() {
                       Log your daily readings for your doctor and boost your Hero Level!
                     </p>
                   </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <motion.button
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.97 }}
@@ -559,20 +559,7 @@ export default function KidsWorldPage() {
                       <p className="mt-2 text-sm font-black">Insulin Dose</p>
                       <p className="mt-0.5 text-xs font-bold text-cyan-100">+15 XP</p>
                     </motion.button>
-                    <motion.button
-                      whileHover={{ y: -2 }}
-                      whileTap={{ scale: 0.97 }}
-                      type="button"
-                      onClick={() => {
-                        setActiveStation(null);
-                        setActionModal('weight');
-                      }}
-                      className="rounded-3xl border-b-4 border-teal-800 bg-teal-600 p-4 text-white shadow-md"
-                    >
-                      <p className="text-3xl">⚖️</p>
-                      <p className="mt-2 text-sm font-black">Log Weight</p>
-                      <p className="mt-0.5 text-xs font-bold text-teal-100">+20 XP</p>
-                    </motion.button>
+                    
                   </div>
                 </div>
               )}

@@ -6,7 +6,6 @@ import {
   Check,
   Gift,
   Lock,
-  Scale,
   ShoppingBag,
   Sparkles,
   Syringe,
@@ -45,12 +44,14 @@ export default function HouseActionModals({
   const [measurementTime, setMeasurementTime] = useState('before_meal');
   const [insulinType, setInsulinType] = useState('rapid');
   const [insulinUnits, setInsulinUnits] = useState('4');
-  const [weightValue, setWeightValue] = useState('32');
+ 
 
   const [mealType, setMealType] = useState('lunch');
   const [foodText, setFoodText] = useState('');
   const [mealImage, setMealImage] = useState(null);
   const [aiMealResult, setAiMealResult] = useState(null);
+  const [aiMealMeta, setAiMealMeta] = useState(null);
+  const [confirmingMeal, setConfirmingMeal] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -60,6 +61,8 @@ export default function HouseActionModals({
   const resetAndClose = () => {
     setError('');
     setAiMealResult(null);
+    setAiMealMeta(null);
+    setConfirmingMeal(false);
     setMealImage(null);
     setFoodText('');
     onClose();
@@ -151,20 +154,56 @@ export default function HouseActionModals({
       const formData = new FormData();
       formData.append('meal_type', mealType);
       formData.append('language', 'en');
-      formData.append('auto_save', '1');
+      formData.append('auto_save', '0');
       if (foodText.trim()) formData.append('food_text', foodText.trim());
       if (mealImage) formData.append('image', mealImage);
 
-      const { data } = await api.post('/ai/analyze-meal', formData);
+      const { data } = await api.post('/ai/analyze-meal', formData, {
+        timeout: 60000,
+      });
+
       setAiMealResult(data.analysis);
-      await onSuccess(
-        `AI scanned ${data.analysis?.food_name || 'your meal'}! +${data?.gamification?.points_earned || 10} XP`,
-        data?.gamification?.leveled_up
+      setAiMealMeta(
+        data.meal_meta || {
+          meal_type: mealType,
+          input_source: mealImage ? 'image' : 'text',
+          image_url: null,
+        }
       );
     } catch (err) {
       setError(err.response?.data?.message || 'AI meal scan failed. Check your connection or daily limit.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleConfirmAiMeal = async () => {
+    if (!aiMealResult || confirmingMeal) return;
+
+    setError('');
+    setConfirmingMeal(true);
+    try {
+      const { data } = await api.post('/ai/confirm-meal', {
+        meal_type: aiMealMeta?.meal_type || mealType,
+        food_name: aiMealResult.food_name,
+        calories: aiMealResult.calories ?? 0,
+        carbs_grams: aiMealResult.carbs_grams ?? 0,
+        sugar_grams: aiMealResult.sugar_grams ?? 0,
+        glycemic_index: aiMealResult.glycemic_index ?? null,
+        input_source: aiMealMeta?.input_source || (mealImage ? 'image' : 'text'),
+        image_url: aiMealMeta?.image_url || null,
+        ai_advice: aiMealResult.ai_advice || null,
+      });
+
+      await onSuccess(
+        `Meal confirmed: ${aiMealResult.food_name}! +${data?.gamification?.points_earned || 10} XP`,
+        data?.gamification?.leveled_up
+      );
+      resetAndClose();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not confirm and save this meal.');
+    } finally {
+      setConfirmingMeal(false);
     }
   };
 
@@ -315,43 +354,6 @@ export default function HouseActionModals({
           </form>
         )}
 
-        {activeModal === 'weight' && (
-          <form onSubmit={handleWeightSubmit} className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-100 text-teal-600">
-                <Scale className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-xl font-extrabold text-slate-900">Hero Smart Scale</h3>
-                <p className="text-xs font-bold text-slate-500">Earn +20 XP for logging weight</p>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-extrabold uppercase text-slate-600">
-                Weight (kg)
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                min="5"
-                max="300"
-                required
-                value={weightValue}
-                onChange={(e) => setWeightValue(e.target.value)}
-                className="mt-1.5 w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-2xl font-extrabold text-teal-700"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded-2xl bg-teal-600 py-3.5 text-base font-extrabold text-white shadow-md hover:bg-teal-700 disabled:opacity-60"
-            >
-              {submitting ? 'Saving...' : 'Save Weight (+20 XP)'}
-            </button>
-          </form>
-        )}
 
         {activeModal === 'quick_meal' && (
           <div className="space-y-4">
@@ -393,18 +395,29 @@ export default function HouseActionModals({
               </div>
               <div>
                 <h3 className="text-xl font-extrabold text-slate-900">Gemini AI Food Scanner</h3>
-                <p className="text-xs font-bold text-slate-500">Snap a plate or describe your meal (+10 XP)</p>
+                <p className="text-xs font-bold text-slate-500">
+                  Check a meal first, then confirm if you ate it (+10 XP)
+                </p>
               </div>
             </div>
 
             {aiMealResult ? (
               <div className="space-y-4 rounded-2xl border-2 border-indigo-100 bg-indigo-50/70 p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <p className="text-lg font-extrabold text-slate-900">{aiMealResult.food_name}</p>
-                  <span className="rounded-full bg-emerald-500 px-3 py-0.5 text-xs font-extrabold uppercase text-white">
+                  <span
+                    className={`rounded-full px-3 py-0.5 text-xs font-extrabold uppercase text-white ${
+                      aiMealResult.safety_badge === 'red'
+                        ? 'bg-rose-500'
+                        : aiMealResult.safety_badge === 'yellow'
+                          ? 'bg-amber-500'
+                          : 'bg-emerald-500'
+                    }`}
+                  >
                     {aiMealResult.safety_badge || 'green'}
                   </span>
                 </div>
+
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-xl bg-white p-2.5">
                     <p className="text-[11px] font-bold text-slate-500">Calories</p>
@@ -419,14 +432,34 @@ export default function HouseActionModals({
                     <p className="text-base font-extrabold text-slate-900">{aiMealResult.sugar_grams}g</p>
                   </div>
                 </div>
+
                 <p className="text-sm font-bold text-indigo-900">{aiMealResult.ai_advice}</p>
-                <button
-                  type="button"
-                  onClick={resetAndClose}
-                  className="w-full rounded-2xl bg-indigo-600 py-3 text-sm font-extrabold text-white"
-                >
-                  Awesome, Done!
-                </button>
+
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    disabled={confirmingMeal}
+                    onClick={handleConfirmAiMeal}
+                    className="flex-1 rounded-2xl bg-emerald-600 py-3 text-sm font-extrabold text-white shadow-md hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {confirmingMeal ? 'Logging Meal...' : 'Confirm & Log Meal (+10 XP)'}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={confirmingMeal}
+                    onClick={() => {
+                      setAiMealResult(null);
+                      setAiMealMeta(null);
+                      setMealImage(null);
+                      setFoodText('');
+                      setError('');
+                    }}
+                    className="rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-sm font-extrabold text-slate-600 hover:bg-slate-50"
+                  >
+                    Just Checking
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleAiMealSubmit} className="space-y-3.5">
@@ -465,7 +498,7 @@ export default function HouseActionModals({
                   disabled={submitting}
                   className="w-full rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 py-3.5 text-base font-extrabold text-white shadow-md disabled:opacity-60"
                 >
-                  {submitting ? 'Gemini is Analyzing...' : 'Scan & Log Meal (+10 XP)'}
+                  {submitting ? 'Gemini is Analyzing...' : 'Check Meal with AI'}
                 </button>
               </form>
             )}
@@ -573,4 +606,4 @@ export default function HouseActionModals({
       </motion.div>
     </div>
   );
-}
+} 
