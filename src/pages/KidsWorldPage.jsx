@@ -5,7 +5,9 @@ import confetti from 'canvas-confetti';
 import {
   Activity,
   Camera,
+  Gamepad2,
   Gift,
+  GraduationCap,
   HelpCircle,
   LogOut,
   Play,
@@ -20,10 +22,12 @@ import {
 import api from '../api/axios';
 import { useKidAuth } from '../context/KidAuthContext';
 import { STATIONS } from '../game/constants';
+import { COMPANIONS_CATALOG } from '../game/companion3DBuilder';
 import HeroHouse3DCanvas from '../components/HeroHouse3DCanvas';
 import LabibGuideBox from '../components/LabibGuideBox';
 import AiAvatarCreator from '../components/AiAvatarCreator';
 import HouseActionModals from '../components/HouseActionModals';
+import CompanionModal from '../components/CompanionModal';
 import { playCatchSound, playGiftSound, playVictorySound } from '../utils/soundFx';
 
 const ROOM_STYLES = {
@@ -45,6 +49,16 @@ const ROOM_STYLES = {
   },
 };
 
+const COMPANION_ICONS = {
+  labib_bot: '🤖',
+  star_owl: '🦉',
+  emerald_fox: '🦊',
+  crystal_wolf: '🐺',
+  sky_griffin: '🦅',
+  solar_phoenix: '🔥',
+  cosmic_dragon: '🐉',
+};
+
 export default function KidsWorldPage() {
   const { activeUser, switchHero, refreshHero } = useKidAuth();
   const navigate = useNavigate();
@@ -56,6 +70,7 @@ export default function KidsWorldPage() {
 
   const [heroSpriteUrl, setHeroSpriteUrl] = useState(null);
   const [showTutorial, setShowTutorial] = useState(false);
+  const [showCompanions, setShowCompanions] = useState(false);
   const [highlightedRoom, setHighlightedRoom] = useState(null);
   const [nearbyStation, setNearbyStation] = useState(null);
   const [activeStation, setActiveStation] = useState(null);
@@ -132,6 +147,30 @@ export default function KidsWorldPage() {
     }
   };
 
+  const handleSelectCompanion = async (companionKey) => {
+    const { data } = await api.post('/patient/gamification/companion', {
+      companion_key: companionKey,
+    });
+    setGamificationData((prev) => ({
+      ...(prev || {}),
+      gamification: data.gamification || prev?.gamification,
+      selected_companion: data.selected_companion,
+      companions: data.companions,
+      next_companion: data.next_companion,
+    }));
+    playCatchSound();
+    confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } });
+    setBanner(data.message || 'New companion equipped!');
+    setShowCompanions(false);
+  };
+
+  const handleQuotaChange = (nextQuota) => {
+    setGamificationData((prev) => ({
+      ...(prev || {}),
+      ai_avatar_quota: nextQuota,
+    }));
+  };
+
   const handleSwitchHero = async () => {
     await switchHero();
     navigate('/', { replace: true });
@@ -154,8 +193,30 @@ export default function KidsWorldPage() {
   const xpIntoLevel = totalXp % 100;
   const xpPercent = Math.min(100, Math.max(6, xpIntoLevel));
   const unclaimedGifts = gamificationData?.unclaimed_gifts || [];
-  const unlockedItems = Array.isArray(profile.unlocked_items) ? profile.unlocked_items : [];
   const latestGlucose = dashboard?.latest_glucose;
+  const academyProgress = gamificationData?.academy_progress || {
+    completed_count: 0,
+    total_lessons: 5,
+  };
+
+  const rawUnlocked = profile.unlocked_items;
+  const unlockedItems = Array.isArray(rawUnlocked)
+    ? rawUnlocked
+    : Array.isArray(rawUnlocked?.items)
+      ? rawUnlocked.items
+      : [];
+
+  const selectedCompanion =
+    gamificationData?.selected_companion ||
+    (!Array.isArray(rawUnlocked) && rawUnlocked?.selected_companion) ||
+    'labib_bot';
+
+  const companions = Array.isArray(gamificationData?.companions) ? gamificationData.companions : [];
+  const currentCompanionInfo =
+    COMPANIONS_CATALOG.find((c) => c.key === selectedCompanion) || COMPANIONS_CATALOG[0];
+  const unlockedCompanionsCount = companions.length
+    ? companions.filter((c) => c.unlocked).length
+    : COMPANIONS_CATALOG.filter((c) => totalXp >= c.required_xp).length;
 
   const glucoseVal = latestGlucose?.reading_value;
   const glucoseBadgeClass = !glucoseVal
@@ -171,6 +232,9 @@ export default function KidsWorldPage() {
       <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-sky-50 to-amber-50 p-4 sm:p-8">
         <AiAvatarCreator
           isFirstTime={true}
+          totalXp={totalXp}
+          aiQuota={gamificationData?.ai_avatar_quota}
+          onQuotaChange={handleQuotaChange}
           onSaved={async (savedUrl, localDataUrl) => {
             setHeroSpriteUrl(localDataUrl || savedUrl);
             await Promise.all([loadWorld(), refreshHero()]);
@@ -180,7 +244,8 @@ export default function KidsWorldPage() {
     );
   }
 
-  const inputLocked = showTutorial || Boolean(activeStation) || Boolean(actionModal);
+  const inputLocked =
+    showTutorial || showCompanions || Boolean(activeStation) || Boolean(actionModal);
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[radial-gradient(ellipse_at_top,_#e0e7ff_0%,_#f0f9ff_45%,_#fef3c7_100%)] pb-10 text-slate-900">
@@ -188,7 +253,6 @@ export default function KidsWorldPage() {
       <div className="pointer-events-none fixed -right-24 top-1/3 h-80 w-80 rounded-full bg-cyan-300/30 blur-3xl" />
 
       <div className="relative mx-auto max-w-6xl space-y-4 px-3 pt-4 sm:px-6">
-        {/* TOP GAME HUD */}
         <motion.header
           initial={{ y: -14, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -241,6 +305,34 @@ export default function KidsWorldPage() {
               </div>
             )}
 
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              type="button"
+              onClick={() => setShowCompanions(true)}
+              className="inline-flex items-center gap-1.5 rounded-2xl border-b-4 border-violet-800 bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3.5 py-2 text-xs font-black text-white shadow-md transition active:translate-y-0.5 active:border-b-0"
+            >
+              <span className="text-sm">{COMPANION_ICONS[selectedCompanion] || '🤖'}</span>
+              <span>{currentCompanionInfo.name}</span>
+              <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-extrabold">
+                {unlockedCompanionsCount}/{COMPANIONS_CATALOG.length}
+              </span>
+            </motion.button>
+
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              type="button"
+              onClick={() => navigate('/school')}
+              className="inline-flex items-center gap-1.5 rounded-2xl border-b-4 border-emerald-800 bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-2 text-xs font-black text-white shadow-md transition active:translate-y-0.5 active:border-b-0"
+            >
+              <GraduationCap className="h-4 w-4" />
+              <span>School</span>
+              <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-extrabold">
+                {academyProgress.completed_count}/{academyProgress.total_lessons}
+              </span>
+            </motion.button>
+
             {unclaimedGifts.length > 0 && (
               <motion.button
                 animate={{ scale: [1, 1.06, 1] }}
@@ -258,11 +350,11 @@ export default function KidsWorldPage() {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.96 }}
               type="button"
-              onClick={() => navigate('/workout')}
+              onClick={() => navigate('/arcade')}
               className="inline-flex items-center gap-1.5 rounded-2xl border-b-4 border-indigo-800 bg-gradient-to-r from-indigo-600 to-cyan-500 px-4 py-2 text-xs font-black text-white shadow-md transition active:translate-y-0.5 active:border-b-0"
             >
-              <Camera className="h-4 w-4" />
-              AR Workout
+              <Gamepad2 className="h-4 w-4" />
+              Mini-Games
             </motion.button>
 
             <button
@@ -285,7 +377,6 @@ export default function KidsWorldPage() {
           </div>
         </motion.header>
 
-        {/* REWARD BANNER */}
         <AnimatePresence>
           {banner && (
             <motion.div
@@ -309,12 +400,12 @@ export default function KidsWorldPage() {
           )}
         </AnimatePresence>
 
-        {/* INTERACTIVE 3D HERO MANSION */}
         <div className="relative">
           <HeroHouse3DCanvas
             ref={houseRef}
             spriteUrl={heroSpriteUrl}
             heroName={activeUser?.name || 'Hero'}
+            companionId={selectedCompanion}
             inputLocked={inputLocked}
             highlightedRoom={highlightedRoom}
             giftsCount={unclaimedGifts.length}
@@ -343,7 +434,6 @@ export default function KidsWorldPage() {
           </AnimatePresence>
         </div>
 
-        {/* WALK-TO-ROOM QUICK DOCK */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {STATIONS.filter((s) => !s.optional).map((s) => {
             const theme = ROOM_STYLES[s.id] || ROOM_STYLES.playroom;
@@ -382,7 +472,15 @@ export default function KidsWorldPage() {
         />
       )}
 
-      {/* ROOM ACTION MODALS */}
+      <CompanionModal
+        open={showCompanions}
+        onClose={() => setShowCompanions(false)}
+        totalXp={totalXp}
+        selectedCompanion={selectedCompanion}
+        companions={companions}
+        onSelectCompanion={handleSelectCompanion}
+      />
+
       <AnimatePresence>
         {activeStation && (
           <motion.div
@@ -411,6 +509,9 @@ export default function KidsWorldPage() {
               {activeStation.id === 'bedroom' && (
                 <AiAvatarCreator
                   isFirstTime={false}
+                  totalXp={totalXp}
+                  aiQuota={gamificationData?.ai_avatar_quota}
+                  onQuotaChange={handleQuotaChange}
                   onSaved={async (savedUrl, localDataUrl) => {
                     setHeroSpriteUrl(localDataUrl || savedUrl);
                     setActiveStation(null);
@@ -433,10 +534,10 @@ export default function KidsWorldPage() {
                       100% On-Device Private Camera
                     </span>
                     <h2 className="mt-3 text-2xl font-black text-slate-900">
-                      AR Camera Fitness Arena
+                      Hero Mini-Game Arena
                     </h2>
                     <p className="mx-auto mt-1.5 max-w-md text-sm font-semibold text-slate-500">
-                      Stand back and move your hands to catch falling healthy snacks while dodging sugary treats!
+                      Play Stage 1 with your camera, unlock Stage 2 at Level 5, and preview upcoming hero worlds!
                     </p>
                   </div>
 
@@ -455,19 +556,34 @@ export default function KidsWorldPage() {
                     </div>
                   </div>
 
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.97 }}
-                    type="button"
-                    onClick={() => {
-                      setActiveStation(null);
-                      navigate('/workout');
-                    }}
-                    className="inline-flex w-full items-center justify-center gap-2.5 rounded-2xl border-b-4 border-indigo-800 bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 py-4 text-lg font-black text-white shadow-lg transition hover:brightness-105 active:translate-y-0.5 active:border-b-0"
-                  >
-                    <Play className="h-5 w-5 fill-current" />
-                    Enter AR Camera Game
-                  </motion.button>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
+                      onClick={() => {
+                        setActiveStation(null);
+                        navigate('/arcade');
+                      }}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-indigo-800 bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 py-3.5 text-sm font-black text-white shadow-lg transition hover:brightness-105 active:translate-y-0.5 active:border-b-0"
+                    >
+                      <Gamepad2 className="h-5 w-5" />
+                      All Game Stages
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
+                      onClick={() => {
+                        setActiveStation(null);
+                        navigate('/workout');
+                      }}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-gradient-to-r from-emerald-500 to-teal-500 py-3.5 text-sm font-black text-white shadow-lg transition hover:brightness-105 active:translate-y-0.5 active:border-b-0"
+                    >
+                      <Play className="h-5 w-5 fill-current" />
+                      Quick AR Stage 1
+                    </motion.button>
+                  </div>
                 </div>
               )}
 
@@ -559,7 +675,6 @@ export default function KidsWorldPage() {
                       <p className="mt-2 text-sm font-black">Insulin Dose</p>
                       <p className="mt-0.5 text-xs font-bold text-cyan-100">+15 XP</p>
                     </motion.button>
-                    
                   </div>
                 </div>
               )}

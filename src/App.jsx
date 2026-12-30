@@ -4,6 +4,8 @@ import KidRoute from './routes/KidRoute';
 import HeroEntryPage from './pages/HeroEntryPage';
 import KidsWorldPage from './pages/KidsWorldPage';
 import CameraWorkoutPage from './pages/CameraWorkoutPage';
+import SchoolAcademyPage from './pages/SchoolAcademyPage';
+import ArcadeHubPage from './pages/ArcadeHubPage';
 
 export default function App() {
   return (
@@ -14,6 +16,8 @@ export default function App() {
 
           <Route element={<KidRoute />}>
             <Route path="/world" element={<KidsWorldPage />} />
+            <Route path="/school" element={<SchoolAcademyPage />} />
+            <Route path="/arcade" element={<ArcadeHubPage />} />
             <Route path="/workout" element={<CameraWorkoutPage />} />
           </Route>
 
