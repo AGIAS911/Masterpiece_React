@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Delete, KeyRound, Lock, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowLeft, Delete, KeyRound, Lock, Plus, Trash2 } from 'lucide-react';
 import { useKidAuth } from '../context/KidAuthContext';
 import InstallAppButton from '../components/InstallAppButton';
 
@@ -144,7 +144,7 @@ export default function HeroEntryPage() {
     }
     if (view === 'setup-pin' && selectedHero) {
       return {
-        title: `Create Your Secret PIN`,
+        title: 'Create Your Secret PIN',
         subtitle: `Pick 4 easy numbers for ${selectedHero.name}`,
       };
     }
@@ -166,13 +166,17 @@ export default function HeroEntryPage() {
     <div className="min-h-screen bg-gradient-to-b from-sky-200 via-indigo-100 to-amber-100 flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-3xl rounded-3xl bg-white/90 backdrop-blur-md shadow-xl p-8 border-4 border-white">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white shadow-lg mb-3">
-            {view === 'pin' || view === 'setup-pin' ? (
+          {view === 'pin' || view === 'setup-pin' ? (
+            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-3">
               <Lock className="h-8 w-8" />
-            ) : (
-              <Sparkles className="h-9 w-9" />
-            )}
-          </div>
+            </div>
+          ) : (
+            <img
+              src="/hero-icon.svg"
+              alt="Tawazun"
+              className="h-16 w-16 rounded-2xl shadow-lg shadow-indigo-500/25 mb-3"
+            />
+          )}
           <h1 className="text-3xl font-extrabold text-slate-800">{title}</h1>
           <p className="text-slate-500 mt-1">{subtitle}</p>
         </div>
@@ -189,7 +193,6 @@ export default function HeroEntryPage() {
           </div>
         )}
 
-        {/* VIEW 1: FAMILY HERO PICKER */}
         {view === 'picker' && savedHeroes.length > 0 && (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
@@ -263,10 +266,8 @@ export default function HeroEntryPage() {
           </>
         )}
 
-        {/* VIEW 2 & 3: KID PIN ENTRY / SETUP NUMPAD */}
         {(view === 'pin' || view === 'setup-pin') && (
           <div className="max-w-xs mx-auto">
-            {/* 4 PIN Dots */}
             <div className="flex justify-center gap-4 mb-6">
               {[0, 1, 2, 3].map((idx) => (
                 <div
@@ -280,7 +281,6 @@ export default function HeroEntryPage() {
               ))}
             </div>
 
-            {/* Friendly Numpad */}
             <div className="grid grid-cols-3 gap-3">
               {NUMPAD_KEYS.map((key, idx) => {
                 if (key === '') return <div key={idx} />;
@@ -342,7 +342,6 @@ export default function HeroEntryPage() {
           </div>
         )}
 
-        {/* VIEW 4: HERO CODE FORM */}
         {view === 'code' && (
           <form onSubmit={handleCodeSubmit} className="max-w-md mx-auto space-y-5">
             <div>
