@@ -7,6 +7,7 @@ import {
   STATIONS_3D,
   buildHeroMansion3D,
 } from '../game/house3DBuilder';
+import { buildCompanion3D, disposeGroupResources } from '../game/companion3DBuilder';
 
 function getQuadrant(x, z) {
   if (Math.abs(x) < 4.0 && Math.abs(z) < 3.6) return 'center';
@@ -81,6 +82,7 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
   {
     spriteUrl,
     heroName = 'Hero',
+    companionId = 'labib_bot',
     inputLocked = false,
     highlightedRoom = null,
     giftsCount = 0,
@@ -98,6 +100,7 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
     inputLocked,
     highlightedRoom,
     giftsCount,
+    companionId,
     zoomLevel: 1,
     overviewMode: false,
     heroPos: new THREE.Vector3(0, 0, 1.8),
@@ -106,6 +109,10 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
     pendingStation: null,
     nearbyId: null,
     heroMaterial: null,
+    companionRoot: null,
+    companionMeshGroup: null,
+    companionAnimator: null,
+    companionPopScale: 1,
     animated: null,
     onNearbyStation,
     onOpenStation,
@@ -114,10 +121,29 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
   stateRef.current.inputLocked = inputLocked;
   stateRef.current.highlightedRoom = highlightedRoom;
   stateRef.current.giftsCount = giftsCount;
+  stateRef.current.companionId = companionId;
   stateRef.current.zoomLevel = zoomLevel;
   stateRef.current.overviewMode = overviewMode;
   stateRef.current.onNearbyStation = onNearbyStation;
   stateRef.current.onOpenStation = onOpenStation;
+
+  const swapCompanionMesh = (key) => {
+    const s = stateRef.current;
+    if (!s.companionRoot) return;
+
+    if (s.companionMeshGroup) {
+      s.companionRoot.remove(s.companionMeshGroup);
+      disposeGroupResources(s.companionMeshGroup);
+      s.companionMeshGroup = null;
+    }
+
+    const built = buildCompanion3D(key || 'labib_bot');
+    s.companionMeshGroup = built.group;
+    s.companionAnimator = built.animate;
+    s.companionPopScale = 0.25;
+    built.group.scale.setScalar(0.25);
+    s.companionRoot.add(built.group);
+  };
 
   const setSmartPath = (targetX, targetZ, station = null) => {
     const s = stateRef.current;
@@ -145,7 +171,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
     },
   }));
 
-  // Update Hero texture dynamically whenever spriteUrl changes
   useEffect(() => {
     if (!spriteUrl || !stateRef.current.heroMaterial) return;
     const img = new Image();
@@ -160,6 +185,10 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
     };
     img.src = spriteUrl;
   }, [spriteUrl]);
+
+  useEffect(() => {
+    swapCompanionMesh(companionId);
+  }, [companionId]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -187,7 +216,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
     const { animated } = buildHeroMansion3D(scene);
     stateRef.current.animated = animated;
 
-    // === HERO GROUP (HD-2D Paper Mario Style in 3D Space) ===
     const heroGroup = new THREE.Group();
     heroGroup.position.copy(stateRef.current.heroPos);
     scene.add(heroGroup);
@@ -241,33 +269,12 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
       img.src = spriteUrl;
     }
 
-    // === LABIB FLOATING COMPANION BOT ===
-    const labibGroup = new THREE.Group();
-    labibGroup.position.set(-1.5, 1.5, 2.4);
-    const labibBody = new THREE.Mesh(
-      new THREE.SphereGeometry(0.38, 16, 16),
-      new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x0284c7,
-        emissiveIntensity: 0.4,
-        roughness: 0.25,
-      })
-    );
-    const labibVisor = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 0.2, 0.22),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a })
-    );
-    labibVisor.position.set(0, 0.04, 0.28);
-    const labibHalo = new THREE.Mesh(
-      new THREE.TorusGeometry(0.45, 0.04, 8, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
-    );
-    labibHalo.rotation.x = Math.PI / 2;
-    labibHalo.position.y = 0.45;
-    labibGroup.add(labibBody, labibVisor, labibHalo);
-    scene.add(labibGroup);
+    const companionRoot = new THREE.Group();
+    companionRoot.position.set(-1.5, 1.65, 2.4);
+    scene.add(companionRoot);
+    stateRef.current.companionRoot = companionRoot;
+    swapCompanionMesh(stateRef.current.companionId);
 
-    // === CLICK RIPPLE RING ===
     const ripple = new THREE.Mesh(
       new THREE.RingGeometry(0.35, 0.55, 24),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, side: THREE.DoubleSide })
@@ -277,7 +284,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
     scene.add(ripple);
     let rippleLife = 0;
 
-    // === FOOTSTEP DUST POOL ===
     const dustParticles = [];
     const dustGeo = new THREE.SphereGeometry(0.14, 8, 8);
     const spawnDust = (x, z) => {
@@ -288,7 +294,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
       dustParticles.push({ mesh: p, life: 0.45 });
     };
 
-    // === INPUTS (Keyboard + Raycast Click/Tap) ===
     const keys = { up: false, down: false, left: false, right: false };
     const onKeyDown = (e) => {
       const tag = document.activeElement?.tagName;
@@ -366,7 +371,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
     });
     resizeObserver.observe(container);
 
-    // === MAIN ANIMATION LOOP ===
     let rafId = null;
     let lastTime = performance.now();
     let walkPhase = 0;
@@ -382,7 +386,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
 
       const s = stateRef.current;
 
-      // 1. Hero Movement
       let vx = 0;
       let vz = 0;
       const moveSpeed = 7.4;
@@ -454,15 +457,20 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
         heroShadow.scale.setScalar(1);
       }
 
-      // 2. Labib Companion smoothly follows behind hero
-      const targetLabibX = s.heroPos.x - s.facing * 1.45;
-      const targetLabibZ = s.heroPos.z + 0.8;
-      labibGroup.position.x += (targetLabibX - labibGroup.position.x) * Math.min(1, dt * 4.5);
-      labibGroup.position.z += (targetLabibZ - labibGroup.position.z) * Math.min(1, dt * 4.5);
-      labibGroup.position.y = 1.65 + Math.sin(now * 0.005) * 0.22;
-      labibGroup.rotation.y += dt * 1.2;
+      const targetCompX = s.heroPos.x - s.facing * 1.55;
+      const targetCompZ = s.heroPos.z + 0.85;
+      companionRoot.position.x += (targetCompX - companionRoot.position.x) * Math.min(1, dt * 4.5);
+      companionRoot.position.z += (targetCompZ - companionRoot.position.z) * Math.min(1, dt * 4.5);
+      companionRoot.position.y = 1.7 + Math.sin(now * 0.005) * 0.22;
 
-      // 3. Dust & Click Ripple animation
+      if (s.companionMeshGroup && s.companionPopScale < 1) {
+        s.companionPopScale = Math.min(1, s.companionPopScale + dt * 4.2);
+        s.companionMeshGroup.scale.setScalar(s.companionPopScale);
+      }
+      if (s.companionAnimator) {
+        s.companionAnimator(now, dt);
+      }
+
       if (rippleLife > 0) {
         rippleLife = Math.max(0, rippleLife - dt);
         ripple.scale.addScalar(dt * 2.8);
@@ -482,7 +490,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
         }
       }
 
-      // 4. Environment Animations (Trees, Clouds, Holo Rings, Mirror Sparkles, ECG, Gift)
       animated.trees.forEach((crown, idx) => {
         crown.rotation.z = Math.sin(now * 0.0014 + idx) * 0.04;
       });
@@ -499,14 +506,12 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
         sp.position.y = sp.userData.baseY + Math.sin(now * 0.004 + sp.userData.phase) * 0.22;
       });
 
-      // Station beacon pulse & Labib tutorial spotlight
       Object.entries(animated.stationBeacons).forEach(([id, b]) => {
         const pulse = 1 + Math.sin(now * 0.004) * 0.08;
         b.ring.scale.setScalar(pulse);
         b.beam.visible = s.highlightedRoom === id;
       });
 
-      // Gift chest visibility & bounce
       if (animated.giftGroup) {
         animated.giftGroup.visible = s.giftsCount > 0;
         if (s.giftsCount > 0) {
@@ -515,7 +520,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
         }
       }
 
-      // Live ECG waveform on clinic monitor
       if (animated.ecgCtx && animated.ecgTexture) {
         ecgOffset = (ecgOffset + dt * 75) % 120;
         const ctx = animated.ecgCtx;
@@ -545,7 +549,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
         animated.ecgTexture.needsUpdate = true;
       }
 
-      // 5. Proximity check to open stations
       const activeStations = STATIONS_3D.filter((st) => !st.optional || s.giftsCount > 0);
       const closest =
         activeStations.find((st) => Math.hypot(st.x - s.heroPos.x, st.z - s.heroPos.z) < 2.55) ||
@@ -556,7 +559,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
         s.onNearbyStation?.(closest);
       }
 
-      // 6. Smooth Smart Camera (Follow Hero / Tutorial Focus / Full House Overview)
       let desiredCamX = s.heroPos.x * 0.72;
       let desiredCamY = 14.2 / s.zoomLevel;
       let desiredCamZ = s.heroPos.z * 0.65 + 14.8 / s.zoomLevel;
@@ -587,7 +589,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
       lookTarget.z += (desiredLookZ - lookTarget.z) * Math.min(1, dt * 6);
       camera.lookAt(lookTarget);
 
-      // Update Minimap dot periodically
       minimapTick += dt;
       if (minimapTick > 0.12) {
         minimapTick = 0;
@@ -608,6 +609,9 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      disposeGroupResources(stateRef.current.companionMeshGroup);
+      stateRef.current.companionRoot = null;
+      stateRef.current.companionMeshGroup = null;
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -617,10 +621,8 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
 
   return (
     <div className="relative h-[520px] w-full overflow-hidden rounded-[2rem] border-4 border-white/95 bg-sky-200 shadow-[0_24px_60px_rgba(30,27,75,0.28)] ring-1 ring-indigo-200 sm:h-[620px]">
-      {/* WebGL 3D World */}
       <div ref={mountRef} className="h-full w-full cursor-pointer" />
 
-      {/* Top-Left Camera Controls */}
       <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-2xl border border-white/30 bg-slate-900/75 p-1.5 text-white shadow-lg backdrop-blur-md">
         <button
           type="button"
@@ -659,7 +661,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
         </button>
       </div>
 
-      {/* Top-Right Live Mansion Minimap */}
       <div className="pointer-events-none absolute right-3 top-3 z-10 hidden h-24 w-32 overflow-hidden rounded-2xl border-2 border-white/50 bg-slate-950/75 p-1.5 shadow-lg backdrop-blur-md sm:block">
         <div className="relative grid h-full w-full grid-cols-2 grid-rows-2 gap-1 rounded-xl">
           <div className="rounded bg-amber-400/35" />
@@ -667,7 +668,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
           <div className="rounded bg-pink-400/35" />
           <div className="rounded bg-cyan-400/35" />
 
-          {/* Moving Hero Dot */}
           <div
             className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white bg-amber-400 shadow-[0_0_8px_#facc15]"
             style={{ left: `${heroMapPos.x}%`, top: `${heroMapPos.y}%` }}
@@ -675,7 +675,6 @@ const HeroHouse3DCanvas = forwardRef(function HeroHouse3DCanvas(
         </div>
       </div>
 
-      {/* Bottom-Left Controls Hint */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 hidden rounded-xl bg-slate-900/65 px-3 py-1.5 text-[11px] font-bold text-white/90 backdrop-blur-md sm:block">
         Click floor to walk &middot; WASD / Arrows &middot; Press E near a room
       </div>
