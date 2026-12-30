@@ -73,14 +73,50 @@ export const FANTASY_OUTFITS = [
   },
 ];
 
+
 export const TUTORIAL_STEPS = [
-  { highlightRoom: null, text: 'Welcome hero to Tawazun House! I am Labib, your guide on this healthy adventure.' },
-  { highlightRoom: 'kitchen', text: 'This is the Smart Kitchen 🍳! Snap or type your meal so AI can analyze it and reward you with XP.' },
-  { highlightRoom: 'clinic', text: 'Here is the Health Corner 🩸! Log your blood sugar, insulin, or weight to stay on track with your doctor.' },
-  { highlightRoom: 'playroom', text: 'Over here is the AR Workout Arena 📸! Move your body in front of the camera to catch healthy foods and earn XP!' },
-  { highlightRoom: 'bedroom', text: 'And finally, the Hero Bedroom 🪞! Stand by the magic mirror anytime to redesign your fantasy outfit with AI.' },
-  { highlightRoom: null, text: 'Move using Arrow keys, WASD, or tap anywhere in the house and step into the glowing circles. Let us go! 🚀' },
-  { highlightRoom: null, text: 'Just tap any glowing room in your Hero Base to log, customize, or jump into the AR Workout. Let us go! 🚀' },
+  {
+    id: 'welcome',
+    highlightRoom: null,
+    audio: '/audio/tutorial/step_0.mp3',
+    text: 'Hey there, Superhero! Welcome to your 3D Tawazun Mansion. I am Labib, your guide, and I am here to help you stay strong, healthy, and level up!',
+  },
+  {
+    id: 'kitchen',
+    highlightRoom: 'kitchen',
+    audio: '/audio/tutorial/step_1.mp3',
+    text: 'Over here is the Smart Kitchen! Snap a photo of your plate or pick a healthy snack to discover carbs and sugar, and earn hero XP.',
+  },
+  {
+    id: 'clinic',
+    highlightRoom: 'clinic',
+    audio: '/audio/tutorial/step_2.mp3',
+    text: 'This is the Health Corner. Log your blood glucose readings and insulin doses every day to keep your doctor and parents updated.',
+  },
+  {
+    id: 'bedroom',
+    highlightRoom: 'bedroom',
+    audio: '/audio/tutorial/step_3.mp3',
+    text: 'Visit the Hero Bedroom to use the Magic Mirror! Customize your hero anytime, and unlock a brand new AI design token every 500 XP.',
+  },
+  {
+    id: 'playroom',
+    highlightRoom: 'playroom',
+    audio: '/audio/tutorial/step_4.mp3',
+    text: 'Ready to move? Head into the Mini-Game Arena to play the AR Camera game, and reach Level 5 to unlock Stage 2, Glucose Defender!',
+  },
+  {
+    id: 'school_companions',
+    highlightRoom: null,
+    audio: '/audio/tutorial/step_5.mp3',
+    text: 'Check the top bar anytime to visit the Diabetes Academy School for fun lessons and quizzes, and unlock mythical companions like the Astra Dragon as your XP grows!',
+  },
+  {
+    id: 'finish',
+    highlightRoom: null,
+    audio: '/audio/tutorial/step_6.mp3',
+    text: 'Click anywhere on the floor or use your arrow keys to walk around. You are ready for your adventure — let us go, Hero!',
+  },
 ];
 
 export const STATIONS = [
