@@ -1,10 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { Lock, Sparkles, Wand2, Zap } from 'lucide-react';
 import api from '../api/axios';
 import { EYE_COLORS, FANTASY_OUTFITS, GENDERS, HAIR_COLORS } from '../game/constants';
 import { generateLocalFallbackSprite, renderRpgHeroSprite } from '../game/spriteProcessor';
 
-export default function AiAvatarCreator({ isFirstTime = false, onSaved, onCancel }) {
+const AI_XP_STEP = 500;
+
+function computeFallbackQuota(totalXp = 0) {
+  const safeXp = Math.max(0, Number(totalXp) || 0);
+  const earned = Math.floor(safeXp / AI_XP_STEP);
+  const nextMilestoneXp = (earned + 1) * AI_XP_STEP;
+
+  return {
+    xp_step: AI_XP_STEP,
+    total_xp: safeXp,
+    earned,
+    used: 0,
+    remaining: earned,
+    can_generate: earned > 0,
+    next_milestone_xp: nextMilestoneXp,
+    xp_needed: Math.max(0, nextMilestoneXp - safeXp),
+  };
+}
+
+export default function AiAvatarCreator({
+  isFirstTime = false,
+  totalXp = 0,
+  aiQuota = null,
+  onQuotaChange,
+  onSaved,
+  onCancel,
+}) {
   const [config, setConfig] = useState({
     gender: 'boy',
     hair_color: 'black',
@@ -22,9 +49,22 @@ export default function AiAvatarCreator({ isFirstTime = false, onSaved, onCancel
     })
   );
   const [lastPrompt, setLastPrompt] = useState('');
+  const [quota, setQuota] = useState(() => aiQuota || computeFallbackQuota(totalXp));
   const [loadingAi, setLoadingAi] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setQuota(aiQuota || computeFallbackQuota(totalXp));
+  }, [aiQuota, totalXp]);
+
+  const xpStep = quota?.xp_step || AI_XP_STEP;
+  const currentXp = quota?.total_xp ?? totalXp;
+  const remainingTokens = quota?.remaining ?? 0;
+  const canUseAi = Boolean(quota?.can_generate ?? remainingTokens > 0);
+  const xpNeeded = quota?.xp_needed ?? Math.max(0, xpStep - (currentXp % xpStep));
+  const nextMilestone = quota?.next_milestone_xp ?? (Math.floor(currentXp / xpStep) + 1) * xpStep;
+  const progressIntoStep = Math.min(100, Math.round(((currentXp % xpStep) / xpStep) * 100));
 
   const updateConfig = (next) => {
     setConfig(next);
@@ -50,6 +90,11 @@ export default function AiAvatarCreator({ isFirstTime = false, onSaved, onCancel
   };
 
   const handleGenerateWithAi = async () => {
+    if (!canUseAi) {
+      setError(`Earn ${xpNeeded} more XP to unlock your next AI Hero Design token!`);
+      return;
+    }
+
     setError('');
     setLoadingAi(true);
     try {
@@ -65,37 +110,103 @@ export default function AiAvatarCreator({ isFirstTime = false, onSaved, onCancel
       setPreviewDataUrl(spriteUrl);
       setHeroTitle(data.hero_title || '');
       setLastPrompt(data.ai_avatar_prompt || '');
+
+      if (data.ai_avatar_quota) {
+        setQuota(data.ai_avatar_quota);
+        onQuotaChange?.(data.ai_avatar_quota);
+      }
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not reach AI designer. Try again.');
+      const resData = err.response?.data;
+      if (resData?.ai_avatar_quota) {
+        setQuota(resData.ai_avatar_quota);
+        onQuotaChange?.(resData.ai_avatar_quota);
+      }
+      setError(resData?.message || 'Could not reach AI designer. Try again.');
     } finally {
       setLoadingAi(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-2xl rounded-3xl border-4 border-white bg-white p-6 text-slate-900 shadow-2xl">
-      <div className="mb-5 text-center">
+    <div className="mx-auto max-w-2xl rounded-3xl border-4 border-white bg-white p-6 text-left text-slate-900 shadow-2xl">
+      <div className="mb-4 text-center">
         <h2 className="text-2xl font-extrabold text-slate-900">
-          {isFirstTime ? '✨ Design Your RPG Hero!' : '🪞 Magic Mirror — RPG Hero Studio'}
+          {isFirstTime ? 'Design Your RPG Hero' : 'Magic Mirror — RPG Hero Studio'}
         </h2>
         <p className="mt-1 text-sm font-semibold text-slate-500">
-          Write any hero idea for AI or customize your RPG character manually!
+          Customize your character freely anytime, or spend an AI Token earned every {xpStep} XP.
+        </p>
+      </div>
+
+      <div
+        className={`mb-5 rounded-2xl border-2 p-3.5 ${
+          canUseAi
+            ? 'border-indigo-200 bg-gradient-to-r from-indigo-50 via-violet-50 to-cyan-50'
+            : 'border-amber-200 bg-amber-50/70'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+          <span className="inline-flex items-center gap-1.5 text-slate-800">
+            {canUseAi ? (
+              <Sparkles className="h-4 w-4 text-indigo-600" />
+            ) : (
+              <Lock className="h-4 w-4 text-amber-600" />
+            )}
+            {canUseAi
+              ? `${remainingTokens} AI Design Token${remainingTokens > 1 ? 's' : ''} Available`
+              : `AI Designer Locked — Earn ${xpNeeded} more XP`}
+          </span>
+
+          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-indigo-700 shadow-sm">
+            <Zap className="h-3 w-3 fill-amber-400 text-amber-500" />
+            Next Token at {nextMilestone} XP
+          </span>
+        </div>
+
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/90">
+          <div
+            className={`h-full rounded-full transition-all duration-500 ${
+              canUseAi
+                ? 'bg-gradient-to-r from-indigo-500 to-cyan-500'
+                : 'bg-gradient-to-r from-amber-400 to-orange-500'
+            }`}
+            style={{ width: `${Math.max(4, progressIntoStep)}%` }}
+          />
+        </div>
+
+        <p className="mt-1.5 text-[11px] font-semibold text-slate-500">
+          {canUseAi
+            ? 'Generating with AI uses 1 token. You can preview and save your new hero immediately.'
+            : 'You unlock 1 AI Design Token every 500 XP. Manual hero customization below is always free.'}
         </p>
       </div>
 
       <div className="grid gap-5 md:grid-cols-12">
         <div className="space-y-4 md:col-span-7">
           <div>
-            <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-indigo-600">
-              AI Prompt (Describe Any Hero)
-            </p>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-600">
+                AI Prompt (Every {xpStep} XP)
+              </p>
+              {!canUseAi && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+                  <Lock className="h-3 w-3" />
+                  Locked
+                </span>
+              )}
+            </div>
             <textarea
               rows={2}
               maxLength={280}
+              disabled={!canUseAi || loadingAi}
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}
-              placeholder="e.g. cyber cat ninja with neon green cape, or ice princess with crown and magic wand"
-              className="w-full resize-none rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 px-3.5 py-2.5 text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              placeholder={
+                canUseAi
+                  ? 'e.g. cyber cat ninja with neon green cape, or ice princess with crown and magic wand'
+                  : `Reach ${nextMilestone} XP to unlock custom AI hero prompts`
+              }
+              className="w-full resize-none rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 px-3.5 py-2.5 text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
             />
           </div>
 
@@ -224,11 +335,25 @@ export default function AiAvatarCreator({ isFirstTime = false, onSaved, onCancel
           <div className="flex w-full flex-col gap-2">
             <button
               type="button"
-              disabled={loadingAi || saving}
+              disabled={!canUseAi || loadingAi || saving}
               onClick={handleGenerateWithAi}
-              className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 py-3 text-sm font-extrabold text-white shadow-md hover:brightness-105 disabled:opacity-60"
+              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-3 text-xs font-extrabold shadow-md transition ${
+                canUseAi
+                  ? 'bg-gradient-to-r from-indigo-600 to-cyan-500 text-white hover:brightness-105 disabled:opacity-60'
+                  : 'cursor-not-allowed bg-slate-200 text-slate-500 shadow-none'
+              }`}
             >
-              {loadingAi ? 'Designing...' : '✨ Generate RPG Hero with AI'}
+              {canUseAi ? (
+                <>
+                  <Wand2 className="h-4 w-4" />
+                  {loadingAi ? 'Designing...' : `Generate with AI (${remainingTokens} left)`}
+                </>
+              ) : (
+                <>
+                  <Lock className="h-3.5 w-3.5" />
+                  Unlock AI at {nextMilestone} XP
+                </>
+              )}
             </button>
 
             <button
@@ -237,7 +362,7 @@ export default function AiAvatarCreator({ isFirstTime = false, onSaved, onCancel
               onClick={() => persistAndFinish(previewDataUrl, lastPrompt || JSON.stringify(config))}
               className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-extrabold text-white shadow-md hover:bg-emerald-700 disabled:opacity-60"
             >
-              {saving ? 'Saving...' : '✅ Save & Enter House'}
+              {saving ? 'Saving...' : isFirstTime ? 'Save & Enter House' : 'Save Hero Look'}
             </button>
 
             {!isFirstTime && onCancel && (
